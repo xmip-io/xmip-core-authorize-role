@@ -92,11 +92,12 @@ impl fmt::Display for Assignee {
 mod tests {
     use super::*;
     use context::Verified;
-    use xcore::{Established, mechanism};
+    use xcore::Established;
+    use xcore::mechanism::stand_in;
 
     fn certificate() -> AuthenticatedIdentity {
         AuthenticatedIdentity::new(
-            mechanism::mutual_tls(),
+            stand_in::mutual_tls(),
             "CN=party-x.example, OU=Logistics, OU=Nordics, O=Party X",
             Established::Passed,
             Verified::Proven,

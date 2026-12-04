@@ -113,11 +113,12 @@ mod tests {
     use super::*;
     use authorize::Action;
     use context::{Alignment, AuthenticatedIdentity, Verified};
-    use xcore::{Established, PartyId, mechanism};
+    use xcore::mechanism::stand_in;
+    use xcore::{Established, PartyId};
 
     fn certificate(party: Option<PartyId>) -> AuthenticatedIdentity {
         let identity = AuthenticatedIdentity::new(
-            mechanism::mutual_tls(),
+            stand_in::mutual_tls(),
             "CN=party-x.example, OU=Logistics, O=Party X",
             Established::Passed,
             Verified::Proven,
@@ -132,7 +133,7 @@ mod tests {
 
     fn isa06() -> AuthenticatedIdentity {
         AuthenticatedIdentity::new(
-            mechanism::edi_x12_interchange(),
+            stand_in::edi_x12_interchange(),
             "ISA06=PARTYX",
             Established::Detected,
             Verified::Claimed,
@@ -178,7 +179,7 @@ mod tests {
         let nobody = IdentityFacts::evaluate(
             Alignment::None,
             AuthenticatedIdentity::new(
-                mechanism::basic(),
+                stand_in::basic(),
                 "alice",
                 Established::Passed,
                 Verified::Proven,
