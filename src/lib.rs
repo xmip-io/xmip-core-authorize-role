@@ -64,20 +64,24 @@ impl RoleStore {
     /// record are read: the transport identity and, where there is one, the
     /// message identity.
     #[must_use]
-    pub fn roles_of(&self, identity: &IdentityFacts) -> Vec<String> {
-        let mut roles: Vec<String> = identity
-            .held()
-            .flat_map(|held| {
-                self.assignments
-                    .iter()
-                    .filter(move |(assignee, _)| assignee.matches(held))
-                    .flat_map(|(_, roles)| roles.iter().cloned())
-            })
-            .collect();
+    pub fn roles_of(&self, identity: &IdentityFacts) -> Vec<&str> {
+        let mut roles: Vec<&str> = self.assigned(identity).collect();
 
-        roles.sort();
+        roles.sort_unstable();
         roles.dedup();
         roles
+    }
+
+    /// Every role assigned to either identity, in assignment order and as
+    /// often as assigned: what [`RoleStore::roles_of`] sorts, and what the
+    /// gate asks only whether there is one of.
+    fn assigned<'a>(&'a self, identity: &IdentityFacts) -> impl Iterator<Item = &'a str> {
+        identity.held().flat_map(|held| {
+            self.assignments
+                .iter()
+                .filter(move |(assignee, _)| assignee.matches(held))
+                .flat_map(|(_, roles)| roles.iter().map(String::as_str))
+        })
     }
 }
 
@@ -91,7 +95,7 @@ impl Authorizer for RoleStore {
     }
 
     fn decide(&self, identity: &IdentityFacts, _attempt: &Attempt) -> Option<Decision> {
-        if !self.required || !self.roles_of(identity).is_empty() {
+        if !self.required || self.assigned(identity).next().is_some() {
             return None;
         }
 
@@ -189,7 +193,7 @@ mod tests {
         let decision = store()
             .require_a_role()
             .decide(&nobody, &Attempt::now(Action::Receive, "party-x"))
-            .expect("an opinion");
+            .expect("the store should have an opinion");
 
         assert_eq!(
             decision.to_string(),
